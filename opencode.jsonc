@@ -1,0 +1,85 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  
+
+  "autoupdate": true,
+
+  
+  // === Formatters ===
+  // Runs after file writes - uses project's formatter config
+  "formatter": {
+    "biome": {
+      "command": ["npx", "biome", "format", "--write", "$FILE"],
+      "extensions": [".js", ".jsx", ".ts", ".tsx", ".json", ".jsonc"]
+    }
+  },
+  
+  // === Instructions ===
+  // AGENTS.md auto-loaded from ~/.config/opencode/ and repo root
+  // Knowledge files (knowledge/*.md) are loaded on-demand via @path references
+  
+  // === Permissions ===
+  "permission": {
+    // Only deny the truly catastrophic - everything else just runs
+    "bash": {
+      "git push": "ask",
+      "git push *": "ask",
+      "sudo *": "deny",
+      "rm -rf /": "deny",
+      "rm -rf /*": "deny",
+      "rm -rf ~": "deny",
+      "rm -rf ~/*": "deny",
+      ":(){:|:&};:": "deny"  // fork bomb, just in case
+    }
+  },
+
+  // === MCP Servers ===
+  "mcp": {
+    // Docs lookup for libraries - https://context7.com
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    // Web fetching - MCP official server (Python via uvx)
+    "fetch": {
+      "type": "local",
+      "command": ["uvx", "mcp-server-fetch"]
+    },
+  },
+  
+  // === Agent Overrides ===
+  "agent": {
+    // Build agent - full capability with slight creativity
+    "build": {
+      "temperature": 0.3
+    },
+    // Plan agent - read-only analysis, no file writes
+    "plan": {
+      "temperature": 0.1,
+      "tools": {
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "webfetch": true
+      },
+      "permission": {
+        "bash": {
+          "*": "deny",          // catch-all must come first (last-match-wins)
+          "git status": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow",
+          "fd *": "allow",      // find files (was "bd *" — typo fixed)
+          "rg *": "allow",
+          "tree *": "allow",
+          "wc *": "allow",
+          "head *": "allow",
+          "tail *": "allow",
+          "pnpm exec tsc*": "allow",
+          "pnpm run lint*": "allow",
+          "pnpm test*": "allow"
+        }
+      }
+    },
+  }
+}
